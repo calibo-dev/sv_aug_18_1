@@ -119,7 +119,9 @@ def build_llm(
 
         if not api_key:
             raise ValueError("PROVIDER is set to GEMINIAI but GEMINIAI_API_KEY_SECRET is not set or secret not found.")
-        
+
+        os.environ["GEMINI_API_KEY"] = api_key
+        os.environ["GOOGLE_API_KEY"] = api_key
         # Use OpenAI configuration
         return LLM(
             model=model_name or "gemini/gemini-2.5-flash",
@@ -180,13 +182,13 @@ class LatestAiDevelopment():
     # -------------------------------------------------------------------------
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
-            "model": "gpt-5.5",
+            "model": "gemini/gemini-2.5-flash",
             "temperature": 0.1,
             "top_p": 0.3,
             "max_tokens": 4000,
         },
         "reporting_analyst": {
-            "model": "gpt-5.5",
+            "model": "gemini/gemini-2.5-flash",
             "temperature": 0.2,
             "top_p": 0.8,
             "max_tokens": 4000,
