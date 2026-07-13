@@ -182,13 +182,13 @@ class LatestAiDevelopment():
     # -------------------------------------------------------------------------
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
-            "model": "gemini/gemini-2.5-flash",
+            "model": "gpt-4.1-mini",
             "temperature": 0.1,
             "top_p": 0.3,
             "max_tokens": 4000,
         },
         "reporting_analyst": {
-            "model": "gemini/gemini-2.5-flash",
+            "model": "gpt-4.1-mini",
             "temperature": 0.2,
             "top_p": 0.8,
             "max_tokens": 4000,
