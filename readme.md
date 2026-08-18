@@ -12,15 +12,53 @@
 ![Docker](https://img.shields.io/badge/Docker-black?logo=docker)
 ![Helm](https://img.shields.io/badge/Helm-black?logo=helm)
 
-## 1. Project Overview
+## Overview
 
-Based on the available code, this project is a **Python multi-agent “research → report” service** built with **CrewAI** and exposed via a **FastAPI** API. It orchestrates a sequential workflow (research agent → reporting agent) to generate a markdown report file (`report.md`) from a topic input.
+This multi-agent system enables management users to obtain accurate, secure, and business-friendly sales insights from natural language queries without requiring SQL knowledge. It enforces RBAC to prevent unauthorized data exposure, supports complex sales analyses including aggregations, comparisons, trends, rankings, and period-over-period performance, and ensures all database queries are logged for auditability and observability.
 
-Primary stack:
-- **Python** application using a **src/**-layout package (`latest_ai_development`)
-- **CrewAI** for agent/task orchestration (YAML-driven agent/task configs)
-- **FastAPI + Uvicorn** for HTTP endpoints (`/health`, `/ask`)
-- Optional integrations visible in code: **AWS Secrets Manager (boto3)**, **Azure Key Vault**, and an LLM endpoint configured via environment variables.
+## Agents
+
+- **Query Understanding Agent**
+  - **Role:** Natural Language Query Interpreter
+  - **Task:** Interpret natural language sales-related queries from management users, identify required sales metrics, dimensions, filters, and analysis types, and detect ambiguities or missing details.
+  - **Outputs:** structured_query_specification
+
+- **Authorization and Query Generation Agent**
+  - **Role:** Secure Query Builder and RBAC Enforcer
+  - **Task:** Validate the structured query specification against user authorization and database RBAC policies, generate secure SQL queries limited to authorized tables, schemas, and columns, and prepare queries for execution with audit logging metadata.
+  - **Outputs:** secure_sql_query, audit_log_metadata
+
+- **Query Execution and Audit Agent**
+  - **Role:** Database Query Executor and Audit Logger
+  - **Task:** Execute the secure SQL query against the sales database, log executions for audit and observability, handle failures or incomplete data gracefully, and return raw query results.
+  - **Outputs:** raw_query_results, execution_status
+
+- **Insight Generation Agent**
+  - **Role:** Business-Friendly Insight Generator
+  - **Task:** Transform raw query results into clear, concise, business-friendly natural language answers including supporting numbers and assumptions, formatted for management users.
+  - **Outputs:** natural_language_insight_response
+
+## Topology
+
+- Query Understanding Agent to Authorization and Query Generation Agent (sync)
+- Authorization and Query Generation Agent to Query Execution and Audit Agent (sync)
+- Query Execution and Audit Agent to Insight Generation Agent (sync)
+
+## Assumptions
+
+- Management users are authenticated and their roles are reliably provided to enforce RBAC.
+- The sales database schema and RBAC policies are well-defined and accessible to the Authorization and Query Generation Agent.
+- Natural language queries are in English and pertain only to authorized sales data domains.
+- Audit logging infrastructure is available and integrated with query execution processes.
+- Complex analyses such as aggregations, comparisons, trends, rankings, and period-over-period performance can be expressed in SQL within authorized scopes.
+
+## Known Risks
+
+- Ambiguous or incomplete natural language queries may lead to incorrect or suboptimal insights without sufficient clarification.
+- RBAC enforcement errors could result in unauthorized data exposure if validation is incomplete or bypassed.
+- Query execution failures or data incompleteness may reduce insight accuracy or require manual intervention.
+- Audit logs may not capture all query execution details if logging integration fails, impacting compliance.
+- Changes in database schema or RBAC policies without synchronized updates to agents could cause authorization or query generation errors.
 
 ### Template Origin
 
@@ -31,7 +69,7 @@ crewai create crew latest-ai-development
 ```
 
 
-## 2. Tech Stack
+## Tech Stack
 
 ### Detected Stack
 
@@ -57,7 +95,7 @@ crewai create crew latest-ai-development
 - **Lockfile(s) found:** `uv.lock`
 - **Runtime version hints found:** `requires-python = ">=3.10,<3.14"` in `pyproject.toml`
 
-## 3. Project Structure Explanation
+## Project Structure Explanation
 
 ```bash
 .
@@ -97,13 +135,13 @@ Conventions used (based on the available code):
 - **YAML-driven behavior**: agent/task definitions are externalized into `config/*.yaml`.
 - **Generated artifacts**: `report.md` is the configured output target of a reporting task.
 
-## 4. Key config files
+## Key Config Files
 
 - **`pyproject.toml`** — Declares project metadata, Python version constraints, dependencies, and entry scripts; incorrect edits can break installs, dependency resolution, or console commands.
 - **`uv.lock`** — Frozen dependency graph for `uv`; changing/removing it can make environments non-reproducible or break `uv sync --frozen`.
 
 
-## 5. Key Files Explained
+## Key Files Explained
 
 - **`src/latest_ai_development/main.py`**
   - What it does: Defines the FastAPI app, health endpoint, `/ask` endpoint, and several CLI-like functions (`run`, `train`, `replay`, `test`, `run_with_trigger`).
@@ -140,7 +178,7 @@ Conventions used (based on the available code):
 - **`AGENTS.md`** 
   — Project documentation; stale edits can mislead onboarding, but won’t change runtime behavior.
 
-## 6. Setup & Installation
+## Setup & Installation
 
 Based on the available code, a typical local setup looks like:
 
@@ -173,7 +211,7 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - When using AWS, configure `AWS_REGION` and standard AWS credentials for `boto3`.
 - When using Azure, configure `AZURE_KEY_VAULT_URL` and an Azure identity supported by `DefaultAzureCredential`.
 
-## 7. Development Guidelines
+## Development Guidelines
 
 - **Keep orchestration in `crew.py`, not in `main.py`.** The code comments in `main.py` indicate it’s intended as a lightweight runner and API wrapper.
 - **Prefer YAML changes for behavior tweaks.** Agent roles/goals and task definitions live in `src/latest_ai_development/config/*.yaml`. Keep code changes for wiring/implementation, not for content.
@@ -182,7 +220,7 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - **Treat deployment/CI templates as controlled assets.** Helm and Jenkins files appear to be standardized templates; changes can break build/deploy automation even if application code is correct.
 - **Avoid committing runtime artifacts.** The presence of `__pycache__/` and `*.pyc` suggests local artifacts may be present; ensure these are ignored/cleaned in your workflow.
 
-## 8. Security & Networking (HTTP / HTTPS)
+## Security & Networking (HTTP / HTTPS)
 
 - HTTP support is available out of the box.
 - For secure deployments, customers are expected to enable and configure TLS/HTTPS after creating the template repository under Helm charts.
