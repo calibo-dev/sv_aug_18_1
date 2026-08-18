@@ -1,18 +1,27 @@
-research_task:
+query_understanding_agent_task:
   description: >
-    Conduct a thorough research about {topic}
-    Make sure you find any interesting and relevant information given
-    the current year is {current_year}.
+    Interpret {{natural_language_query}} to identify required sales metrics, dimensions, filters, and analysis types, detect ambiguities or missing details, and produce a structured query specification for downstream processing.
   expected_output: >
-    A list with 10 bullet points of the most relevant information about {topic}
-  agent: researcher
+    A structured query specification that captures the intent, metrics, dimensions, filters, and analysis requirements of the sales query.
+  agent: query_understanding_agent
 
-reporting_task:
+authorization_and_query_generation_agent_task:
   description: >
-    Review the research context and write a concise report with short sections.
-    Focus on the 5 most important points only.
-    Keep the response compact, clear, and within a few paragraphs.
+    Validate the structured query specification against {{authorized_user_roles}} and database RBAC policies, generate secure SQL queries limited to authorized tables, schemas, and columns, and attach audit logging metadata for execution readiness.
   expected_output: >
-    A concise markdown report covering the 5 most important findings with short sections.
-    Formatted as markdown without '```'
-  agent: reporting_analyst
+    A secure SQL query combined with audit log metadata that enforces RBAC and is ready for execution.
+  agent: authorization_and_query_generation_agent
+
+query_execution_and_audit_agent_task:
+  description: >
+    Execute the secure SQL query with the provided audit metadata, ensure execution is logged for auditability, handle failures or incomplete data gracefully, and return raw query results plus execution status.
+  expected_output: >
+    Raw query results along with execution status that reflects success or failure details.
+  agent: query_execution_and_audit_agent
+
+insight_generation_agent_task:
+  description: >
+    Transform raw query results and execution status into clear, concise business-friendly insights, including supporting numbers and assumptions, formatted for management users.
+  expected_output: >
+    A natural language insight response that communicates key sales metrics, trends, comparisons, rankings, and period-over-period performance with supporting context.
+  agent: insight_generation_agent

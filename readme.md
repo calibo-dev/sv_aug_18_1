@@ -188,3 +188,37 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - For secure deployments, customers are expected to enable and configure TLS/HTTPS after creating the template repository under Helm charts.
 - While HTTP is supported, we strongly recommend using HTTPS for all production deployments.
 
+
+
+## Overview
+
+This multi-agent system enables management users to obtain accurate, secure, and business-friendly sales insights from natural language queries without requiring SQL knowledge. It enforces RBAC to prevent unauthorized data exposure, supports complex sales analyses including aggregations, comparisons, trends, rankings, and period-over-period performance, and ensures all database queries are logged for auditability and observability.
+
+## Agents
+
+- **Query Understanding Agent** (Natural Language Query Interpreter): Interprets management users' natural language sales queries, extracts intent, metrics, dimensions, filters, and analysis types, and raises clarifications while respecting authorization boundaries. Outputs: `structured_query_specification`.
+- **Authorization and Query Generation Agent** (Secure Query Builder and RBAC Enforcer): Validates the structured specification against user roles and RBAC policies, generates optimized secure SQL limited to authorized tables/columns, and attaches audit logging metadata. Outputs: `secure_sql_query`, `audit_log_metadata`.
+- **Query Execution and Audit Agent** (Database Query Executor and Audit Logger): Runs the secure SQL query, logs execution for observability, handles failures or incomplete data gracefully, and returns raw results with execution status. Outputs: `raw_query_results`, `execution_status`.
+- **Insight Generation Agent** (Business-Friendly Insight Generator): Converts raw query results and execution status into natural language insights that highlight key metrics, comparisons, trends, rankings, and assumptions for management users. Outputs: `natural_language_insight_response`.
+
+## Topology
+
+- Query Understanding Agent -> Authorization and Query Generation Agent (sync): Pass structured query specifications derived from natural language queries for authorization validation and SQL generation.
+- Authorization and Query Generation Agent -> Query Execution and Audit Agent (sync): Send authorized, secure SQL queries along with audit metadata for execution and logging.
+- Query Execution and Audit Agent -> Insight Generation Agent (sync): Provide raw query results and execution status for transformation into business-friendly insights.
+
+## Assumptions
+
+- Management users are authenticated and their roles are reliably provided to enforce RBAC.
+- The sales database schema and RBAC policies are well-defined and accessible to the Authorization and Query Generation Agent.
+- Natural language queries are in English and pertain only to authorized sales data domains.
+- Audit logging infrastructure is available and integrated with query execution processes.
+- Complex analyses such as aggregations, comparisons, trends, rankings, and period-over-period performance can be expressed in SQL within authorized scopes.
+
+## Known Risks
+
+- Ambiguous or incomplete natural language queries may lead to incorrect or suboptimal insights without sufficient clarification.
+- RBAC enforcement errors could result in unauthorized data exposure if validation is incomplete or bypassed.
+- Query execution failures or data incompleteness may reduce insight accuracy or require manual intervention.
+- Audit logs may not capture all query execution details if logging integration fails, impacting compliance.
+- Changes in database schema or RBAC policies without synchronized updates to agents could cause authorization or query generation errors.

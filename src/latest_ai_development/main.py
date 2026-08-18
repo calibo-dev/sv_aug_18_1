@@ -58,7 +58,8 @@ async def health_check():
 
 
 class TopicRequest(BaseModel):
-    topic: str
+    natural_language_query: str
+    authorized_user_roles: str
 
 class TopicResponse(BaseModel):
     result: str
@@ -69,8 +70,8 @@ def run():
     Run the crew.
     """
     inputs = {
-        'topic': 'Clawdbot',
-        'current_year': str(datetime.now().year)
+        "natural_language_query": "Provide a secure summary of authorized sales trends and key metrics for the latest quarter.",
+        "authorized_user_roles": "senior_sales_manager"
     }
     initialize_langsmith_tracing()
     from latest_ai_development.crew import LatestAiDevelopment
@@ -86,8 +87,8 @@ def train():
     Train the crew for a given number of iterations.
     """
     inputs = {
-        "topic": "Clawdbot",
-        'current_year': str(datetime.now().year)
+        "natural_language_query": "Compare authorized sales performance across regions and highlight any anomalies.",
+        "authorized_user_roles": "senior_sales_manager"
     }
     initialize_langsmith_tracing()
     from latest_ai_development.crew import LatestAiDevelopment
@@ -116,8 +117,8 @@ def test():
     Test the crew execution and returns the results.
     """
     inputs = {
-        "topic": "AI LLMs",
-        "current_year": str(datetime.now().year)
+        "natural_language_query": "Analyze authorized sales data for trends, rankings, and period-over-period changes.",
+        "authorized_user_roles": "senior_sales_manager"
     }
     initialize_langsmith_tracing()
     from latest_ai_development.crew import LatestAiDevelopment
@@ -144,8 +145,8 @@ def run_with_trigger():
 
     inputs = {
         "crewai_trigger_payload": trigger_payload,
-        "topic": "",
-        "current_year": ""
+        "natural_language_query": trigger_payload.get("natural_language_query", ""),
+        "authorized_user_roles": trigger_payload.get("authorized_user_roles", ""),
     }
     initialize_langsmith_tracing()
     from latest_ai_development.crew import LatestAiDevelopment
@@ -160,8 +161,8 @@ def run_with_trigger():
 @app.post("/ask")
 async def ask(request: TopicRequest):
     inputs = {
-        "topic": request.topic,
-        "current_year": str(datetime.now().year)
+        "natural_language_query": request.natural_language_query,
+        "authorized_user_roles": request.authorized_user_roles
     }
     from latest_ai_development.crew import LatestAiDevelopment
 
