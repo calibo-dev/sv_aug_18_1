@@ -6,7 +6,6 @@ from crewai.agents.agent_builder.base_agent import BaseAgent
 from typing import List, Dict, Any
 from crewai import LLM
 from latest_ai_development.secrets_manager import SecretsManager
-from latest_ai_development.tracking import get_tracing_backend
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -181,17 +180,29 @@ class LatestAiDevelopment():
     # Reporting Analyst:    temperature=0.2, top_p=0.8, max_tokens=1500
     # -------------------------------------------------------------------------
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
-        "researcher": {
-            "model": "gpt-4.1-mini",
-            "temperature": 0.1,
-            "top_p": 0.3,
-            "max_tokens": 4000,
+        "query_understanding_agent": {
+            "model": "gemini-2.5-pro",
+            "temperature": 0.8,
+            "top_p": 0.4,
+            "max_tokens": 234243,
         },
-        "reporting_analyst": {
-            "model": "gpt-4.1-mini",
-            "temperature": 0.2,
-            "top_p": 0.8,
-            "max_tokens": 4000,
+        "authorization_and_query_generation_agent": {
+            "model": "gemini-2.5-pro",
+            "temperature": 0.8,
+            "top_p": 0.4,
+            "max_tokens": 234243,
+        },
+        "query_execution_and_audit_agent": {
+            "model": "gemini-2.5-pro",
+            "temperature": 0.8,
+            "top_p": 0.4,
+            "max_tokens": 234243,
+        },
+        "insight_generation_agent": {
+            "model": "gemini-2.5-pro",
+            "temperature": 0.8,
+            "top_p": 0.4,
+            "max_tokens": 234243,
         }
     }
 
@@ -248,36 +259,65 @@ class LatestAiDevelopment():
 
 
     @agent
-    def researcher(self) -> Agent:
+    def query_understanding_agent(self) -> Agent:
         return Agent(
-            config=self.agents_config['researcher'], # type: ignore[index]
+            config=self.agents_config['query_understanding_agent'], # type: ignore[index]
             verbose=True,
-            llm=self._llm_for_agent("researcher"),
-
+            llm=self._llm_for_agent("query_understanding_agent"),
         )
 
     @agent
-    def reporting_analyst(self) -> Agent:
+    def authorization_and_query_generation_agent(self) -> Agent:
         return Agent(
-            config=self.agents_config['reporting_analyst'], # type: ignore[index]
+            config=self.agents_config['authorization_and_query_generation_agent'], # type: ignore[index]
             verbose=True,
-            llm=self._llm_for_agent("reporting_analyst"),
+            llm=self._llm_for_agent("authorization_and_query_generation_agent"),
+        )
+
+    @agent
+    def query_execution_and_audit_agent(self) -> Agent:
+        return Agent(
+            config=self.agents_config['query_execution_and_audit_agent'], # type: ignore[index]
+            verbose=True,
+            llm=self._llm_for_agent("query_execution_and_audit_agent"),
+        )
+
+    @agent
+    def insight_generation_agent(self) -> Agent:
+        return Agent(
+            config=self.agents_config['insight_generation_agent'], # type: ignore[index]
+            verbose=True,
+            llm=self._llm_for_agent("insight_generation_agent"),
         )
 
     # To learn more about structured task outputs,
     # task dependencies, and task callbacks, check out the documentation:
     # https://docs.crewai.com/concepts/tasks#overview-of-a-task
     @task
-    def research_task(self) -> Task:
+    def query_understanding_agent_task(self) -> Task:
         return Task(
-            config=self.tasks_config['research_task'], # type: ignore[index]
+            config=self.tasks_config['query_understanding_agent_task'], # type: ignore[index]
         )
 
     @task
-    def reporting_task(self) -> Task:
+    def authorization_and_query_generation_agent_task(self) -> Task:
         return Task(
-            config=self.tasks_config['reporting_task'], # type: ignore[index]
-            output_file='/data/report.md'
+            config=self.tasks_config['authorization_and_query_generation_agent_task'], # type: ignore[index]
+            context=[self.query_understanding_agent_task()],
+        )
+
+    @task
+    def query_execution_and_audit_agent_task(self) -> Task:
+        return Task(
+            config=self.tasks_config['query_execution_and_audit_agent_task'], # type: ignore[index]
+            context=[self.authorization_and_query_generation_agent_task()],
+        )
+
+    @task
+    def insight_generation_agent_task(self) -> Task:
+        return Task(
+            config=self.tasks_config['insight_generation_agent_task'], # type: ignore[index]
+            context=[self.query_execution_and_audit_agent_task()],
         )
 
     @crew
@@ -291,6 +331,5 @@ class LatestAiDevelopment():
             tasks=self.tasks, # Automatically created by the @task decorator
             process=Process.sequential,
             verbose=True,
-            tracing=get_tracing_backend() == "CREWAI",
-            # process=Process.hierarchical, # In case you wanna use that instead https://docs.crewai.com/how-to/Hierarchical/
+            tracing=True,
         )
